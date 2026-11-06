@@ -251,8 +251,8 @@ ggplot( data_eff, mapping = aes(fct_reorder(FeedingGuild, Sinkrate, "mean"), Sin
   coord_flip()+
   labs(x = "", y = "Sinking rate m/d", color = "")
 
-ggplot( data_eff, mapping = aes(fct_reorder(SizeGuild2, Sinkrate, "mean"), Sinkrate))+
-  geom_jitter(aes(color = fct_reorder(Species, Sinkrate, "mean")))+
+ggplot( data_eff, mapping = aes(fct_reorder(Diet, Sinkrate, "mean"), Sinkrate))+
+  geom_jitter(aes(color = fct_reorder(Name, Sinkrate, "mean")))+
   geom_boxplot(color = "grey", fill = "grey", alpha = .6)+
   scale_color_viridis_d(option = "turbo")+
   coord_flip()+
@@ -318,13 +318,37 @@ m_diet <- glmer(Sinkrate ~ Piscivore+GeneralistPlanktivore+Zooplanktivore+Specia
                   control = glmerControl(optimizer = "bobyqa",
                          optCtrl = list(maxfun = 1e5)))
 
-AIC(m_species, m_feeding,m_sizeFG, m_stratum, m_size, m_area, m_depth, m_diet, m_tl)
+m_trofic <- glmer(Sinkrate ~ Trophicniche + (1|Haul),
+                  data = data_eff,
+                  family = Gamma(link="log"),
+                  control = glmerControl(optimizer = "bobyqa",
+                         optCtrl = list(maxfun = 1e5)))
 
-summary(m_sizeFG)
+m_d <- glmer(Sinkrate ~ Diet + (1|Haul),
+                  data = data_eff,
+                  family = Gamma(link="log"),
+                  control = glmerControl(optimizer = "bobyqa",
+                         optCtrl = list(maxfun = 1e5)))
 
+
+AIC(m_species, m_feeding,m_sizeFG, m_stratum, m_size, m_area, m_depth, m_diet, m_tl, m_trofic, m_d)
+
+summary(m_d)
+
+plot(m_d)
 AIC(m_species, m_feeding,m_sizeFG, m_stratum, m_size)
 
 ```
+```{r}
+coef_df <- data.frame(Species = names(fixef(m_d)[-1]),
+                      Estimate = fixef(m_d)[-1])
+ggplot(coef_df, aes(x = Species, y = Estimate)) +
+  geom_col() +
+  coord_flip() +
+  labs(title = "Species-level fixed effects on sinking rate",
+       y = "Estimate (log scale)", x = "")
+```
+
 ```{r}
 coef_df <- data.frame(Species = names(fixef(m_species)[-1]),
                       Estimate = fixef(m_species)[-1])
